@@ -5,12 +5,13 @@ import {
   obtenerInformePorId,
   eliminarInforme,
 } from "../../controllers/Modulo_Informes/InformeAlcohol.controller.js";
+import { requireAuth } from "../../middlewares/auth.middleware.js";
 
 const router = Router();
 
-router.post("/", crearInforme);
-router.get("/", listarInformes);
-router.get("/:id", obtenerInformePorId);
-router.delete("/:id", eliminarInforme);
+router.post("/", requireAuth, crearInforme);
+router.get("/", requireAuth, listarInformes);
+router.get("/:id", requireAuth, obtenerInformePorId);
+router.delete("/:id", requireAuth, eliminarInforme);
 
 export default router;

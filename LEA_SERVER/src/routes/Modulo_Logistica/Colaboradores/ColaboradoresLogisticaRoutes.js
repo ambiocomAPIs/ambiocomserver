@@ -5,11 +5,12 @@ import {
   updatePersonal,
   deletePersonal,
 } from "../../../controllers/Modulo_Logistica/Colaboradores/ColaboradoresLogisticaController.js";
+import { requireAuth } from "../../../middlewares/auth.middleware.js";
 
 const router = Router();
-router.get("/", getPersonal);
-router.post("/", createPersonal);
-router.put("/:id", updatePersonal);  
-router.delete("/:id", deletePersonal);
+router.get("/", requireAuth, getPersonal);
+router.post("/", requireAuth, createPersonal);
+router.put("/:id", requireAuth, updatePersonal);  
+router.delete("/:id", requireAuth, deletePersonal);
 
 export default router;

@@ -6,13 +6,20 @@ const TotalesSchema = new Schema(
   {
     renConsumo: { type: Number, default: null },
     prodTotal: { type: Number, default: null },
+
     fdeTotal: { type: Number, default: null },
+    horasFDE: { type: Number, default: null },
+
+    horasProgramadas: { type: Number, default: null },
+    horasProduccion: { type: Number, default: null },
+    cumplimientoHorasPct: { type: Number, default: null },
+
     tk402Total: { type: Number, default: null },
     renNivelTotal: { type: Number, default: null },
     ab801Total: { type: Number, default: null },
     difProdTraslado: { type: Number, default: null },
     errorTrasladoPct: { type: Number, default: null },
-    // Nombres claros para análisis futuro
+
     difProdTk402: { type: Number, default: null },
     errorProdTk402Pct: { type: Number, default: null },
     difRenNiveles: { type: Number, default: null },
@@ -52,6 +59,8 @@ const TurnoSchema = new Schema(
 
     fdeInicio: { type: Schema.Types.Mixed, default: "" },
     fdeFinal: { type: Schema.Types.Mixed, default: "" },
+
+    horasFDE: { type: Number, default: null },
 
     tk402AInicio: { type: Schema.Types.Mixed, default: "" },
     tk402AFinal: { type: Schema.Types.Mixed, default: "" },

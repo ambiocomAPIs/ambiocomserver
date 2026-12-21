@@ -1,6 +1,5 @@
 import Empleado from '../../models/Context/EmpleadosAmbiocomModels.js';
 
-// Crear empleado
 export const crearEmpleado = async (req, res) => {
   try {
     const nuevoEmpleado = new Empleado(req.body);
@@ -19,7 +18,6 @@ export const crearEmpleado = async (req, res) => {
   }
 };
 
-// Obtener todos los empleados
 export const obtenerEmpleados = async (req, res) => {
   try {
     const empleados = await Empleado.find();
@@ -30,7 +28,6 @@ export const obtenerEmpleados = async (req, res) => {
   }
 };
 
-// Actualizar empleado
 export const actualizarEmpleado = async (req, res) => {
   try {
     const empleadoActualizado = await Empleado.findByIdAndUpdate(req.params.id, req.body, { new: true });
@@ -41,7 +38,6 @@ export const actualizarEmpleado = async (req, res) => {
   }
 };
 
-// Eliminar empleado
 export const eliminarEmpleado = async (req, res) => {
   try {
     await Empleado.findByIdAndDelete(req.params.id);

@@ -1,5 +1,38 @@
 import SeguimientoTotalizadoresU400 from "../../models/Modulo_Produccion/SeguimientoTotalizadoresU400.model.js";
 
+// const formatos = new Map();
+
+// const formatear = (valor, decimales, porcentaje) => {
+//   if (
+//     valor == null ||
+//     valor === "" ||
+//     Number.isNaN(valor)
+//   ) {
+//     return "";
+//   }
+
+//   const clave = decimales + ":" + porcentaje;
+
+//   if (!formatos.has(clave)) {
+//     formatos.set(
+//       clave,
+//       new Intl.NumberFormat("es-CO", {
+//         style: porcentaje ? "percent" : "decimal",
+//         minimumFractionDigits: porcentaje ? decimales : 0,
+//         maximumFractionDigits: decimales,
+//       })
+//     );
+//   }
+
+//   return formatos.get(clave).format(Number(valor));
+// };
+
+// const fmt = (valor, decimales = 2) =>
+//   formatear(valor, decimales, false);
+
+// const fmtPct = (valor, decimales = 2) =>
+//   formatear(valor, decimales, true);
+
 const MONTHS_ES = [
   "ENERO",
   "FEBRERO",
@@ -51,11 +84,27 @@ const safeRatio = (numerator, denominator) => {
   return round(num / den, 8);
 };
 
+const leerHoras = (valor) => {
+  const texto = String(valor ?? "").trim();
+  if (!texto) return null;
+
+  const horas = Number(texto.replace(",", "."));
+
+  if (!Number.isFinite(horas) || horas < 0 || horas > 24) {
+    throw Object.assign(
+      new Error("Las horas deben estar entre 0 y 24."),
+      { statusCode: 400 }
+    );
+  }
+
+  return round(horas);
+};
+
 const diff = (row, inicioKey, finalKey) => {
   const inicio = n(row?.[inicioKey]);
   const final = n(row?.[finalKey]);
 
-  if (inicio === null && final === null) return null;
+  if (inicio === null || final === null) return null;
 
   return round(final - inicio, 6);
   // return round((final ?? 0) - (inicio ?? 0), 6);
@@ -147,6 +196,12 @@ const emptyTotals = () => ({
   renConsumo: null,
   prodTotal: null,
   fdeTotal: null,
+
+  horasFDE: null,
+  horasProgramadas: null,
+  horasProduccion: null,
+  cumplimientoHorasPct: null,
+
   tk402Total: null,
   renNivelTotal: null,
   ab801Total: null,
@@ -202,6 +257,7 @@ const tieneDatoOperativo = (row = {}) => {
     "prodFinal",
     "fdeInicio",
     "fdeFinal",
+    "horasFDE",
     "tk402AInicio",
     "tk402AFinal",
     "tk402BInicio",
@@ -225,7 +281,21 @@ const tieneDatoOperativo = (row = {}) => {
 };
 
 const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno, posicionTurnoDia }) => {
+
   const fecha = String(row?.fecha || fechaDefault || "").trim();
+  const horasFDE = leerHoras(row?.horasFDE);
+
+  const limite = modalidadTurno === "12H" ? 12 : 8;
+
+  if (horasFDE !== null && horasFDE > limite) {
+    throw Object.assign(
+      new Error(
+        `${fechaDefault} · El FDE del turno supera ${limite} horas.`
+      ),
+      { statusCode: 400 }
+    );
+  }
+
   const turno = normalizeTurno(row?.turno);
   const turnoNumero = getTurnoNumero(turno);
 
@@ -275,7 +345,7 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
   const ab801Total = ab801Diff === null ? null : round(ab801Diff * factor801, 6);
 
   const difProdTk402 =
-    prodTotal === null && tk402Total === null
+    prodTotal === null || tk402Total === null
       ? null
       : round(Number(prodTotal || 0) - Number(tk402Total || 0), 6);
 
@@ -285,7 +355,7 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
       : safeRatio(Math.abs(difProdTk402), Math.abs(Number(prodTotal || 0)));
 
   const difRenNiveles =
-    renConsumo === null && renNivelTotal === null
+    renConsumo === null || renNivelTotal === null
       ? null
       : round(Number(renConsumo || 0) - Number(renNivelTotal || 0), 6);
 
@@ -295,7 +365,7 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
       : safeRatio(Math.abs(difRenNiveles), Math.abs(Number(renConsumo || 0)));
 
   const difAcumRenProd =
-    renConsumo === null && prodTotal === null
+    renConsumo === null || prodTotal === null
       ? null
       : round(Math.abs(Number(prodTotal || 0) - Number(renConsumo || 0)), 6);
 
@@ -305,12 +375,12 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
       : safeRatio(difAcumRenProd, Number(renConsumo || 0) + Number(prodTotal || 0));
 
   const fcPorTotalizador =
-    prodTotal === null && tk402Total === null
+    prodTotal === null || tk402Total === null
       ? null
       : safeRatio(Number(tk402Total || 0), Number(prodTotal || 0));
 
   const fcRenNiveles =
-    renConsumo === null && renNivelTotal === null
+    renConsumo === null || renNivelTotal === null
       ? null
       : safeRatio(Number(renNivelTotal || 0), Number(renConsumo || 0));
 
@@ -334,6 +404,8 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
 
     fdeInicio: row?.fdeInicio ?? "",
     fdeFinal: row?.fdeFinal ?? "",
+
+    horasFDE,
 
     tk402AInicio: row?.tk402AInicio ?? "",
     tk402AFinal: row?.tk402AFinal ?? "",
@@ -380,66 +452,93 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
 };
 
 const sumarTurnos = (turnos = []) => {
-  const base = {
-    renConsumo: 0,
-    prodTotal: 0,
-    fdeTotal: 0,
-    tk402Total: 0,
-    renNivelTotal: 0,
-    ab801Total: 0,
-  };
+  const t = emptyTotals();
 
-  let tieneDatos = false;
+  for (const key of [
+    "renConsumo",
+    "prodTotal",
+    "fdeTotal",
+    "tk402Total",
+    "renNivelTotal",
+    "ab801Total",
+  ]) {
+    const valores = turnos
+      .map((r) => r?.[key])
+      .filter(Number.isFinite);
 
-  turnos.forEach((turno) => {
-    Object.keys(base).forEach((key) => {
-      const value = turno?.[key];
+    if (valores.length) {
+      t[key] = round(
+        valores.reduce((s, v) => s + v, 0),
+        6
+      );
+    }
+  }
 
-      if (value !== null && value !== undefined && Number.isFinite(Number(value))) {
-        base[key] += Number(value);
-        tieneDatos = true;
-      }
-    });
-  });
+  const {
+    prodTotal: p,
+    tk402Total: tk,
+    renConsumo: r,
+    renNivelTotal: n,
+  } = t;
 
-  if (!tieneDatos) return emptyTotals();
+  // Producción frente a TK402
+  if (p != null && tk != null) {
+    t.difProdTk402 = round(p - tk, 6);
 
-  const difProdTk402 = round(Number(base.prodTotal || 0) - Number(base.tk402Total || 0), 6);
-  const difRenNiveles = round(Number(base.renConsumo || 0) - Number(base.renNivelTotal || 0), 6);
-  const difAcumRenProd = round(Math.abs(Number(base.prodTotal || 0) - Number(base.renConsumo || 0)), 6);
+    t.errorProdTk402Pct = safeRatio(
+      Math.abs(t.difProdTk402),
+      Math.abs(p)
+    );
 
-  return {
-    renConsumo: round(base.renConsumo, 6),
-    prodTotal: round(base.prodTotal, 6),
-    fdeTotal: round(base.fdeTotal, 6),
-    tk402Total: round(base.tk402Total, 6),
-    renNivelTotal: round(base.renNivelTotal, 6),
-    ab801Total: round(base.ab801Total, 6),
+    t.difProdTraslado = t.difProdTk402;
+    t.errorTrasladoPct = t.errorProdTk402Pct;
 
-    difProdTraslado: difProdTk402,
-    errorTrasladoPct: safeRatio(Math.abs(difProdTk402), Math.abs(Number(base.prodTotal || 0))),
+    t.fcPorTotalizador = safeRatio(tk, p);
+  }
 
-    difProdTk402,
-    errorProdTk402Pct: safeRatio(Math.abs(difProdTk402), Math.abs(Number(base.prodTotal || 0))),
+  // Consumo REN frente a niveles
+  if (r != null && n != null) {
+    t.difRenNiveles = round(r - n, 6);
 
-    difRenNiveles,
-    errorRenNivelesPct: safeRatio(Math.abs(difRenNiveles), Math.abs(Number(base.renConsumo || 0))),
+    t.errorRenNivelesPct = safeRatio(
+      Math.abs(t.difRenNiveles),
+      Math.abs(r)
+    );
 
-    difAcumRenProd,
-    errorTotalizadoresPct: safeRatio(
-      difAcumRenProd,
-      Number(base.renConsumo || 0) + Number(base.prodTotal || 0)
-    ),
+    t.fcRenNiveles = safeRatio(n, r);
+  }
 
-    fcPorTotalizador: safeRatio(Number(base.tk402Total || 0), Number(base.prodTotal || 0)),
-    fcRenNiveles: safeRatio(Number(base.renNivelTotal || 0), Number(base.renConsumo || 0)),
-  };
+  // Comparación entre totalizadores
+  if (r != null && p != null) {
+    t.difAcumRenProd = round(
+      Math.abs(p - r),
+      6
+    );
+
+    t.errorTotalizadoresPct = safeRatio(
+      t.difAcumRenProd,
+      Math.abs(r) + Math.abs(p)
+    );
+  }
+
+  return t;
 };
 
 const validarDuplicadosFechaTurno = (dias = []) => {
   const vistos = new Set();
+  const fechas = new Set();
 
   dias.forEach((dia) => {
+
+    if (dia.fecha && fechas.has(dia.fecha)) {
+      throw Object.assign(
+        new Error(`Fecha duplicada: ${dia.fecha}`),
+        { statusCode: 400 }
+      );
+    }
+
+    if (dia.fecha) fechas.add(dia.fecha);
+
     (dia.turnos || []).forEach((turno) => {
       if (!turno.fecha || !turno.turno) return;
 
@@ -515,15 +614,61 @@ const normalizarDias = ({ payload, factor402, factor801 }) => {
           })
         );
 
+      const horasProgramadas = leerHoras(
+        turnosRaw[0]?.horasProgramadas ??
+        dia?.totals?.horasProgramadas
+      ) ?? 24;
+
+      const reportes = turnos.filter(
+        (t) => t.horasFDE !== null
+      );
+
+      const horasFDE =
+        reportes.length || horasProgramadas === 0
+          ? round(
+            reportes.reduce(
+              (s, t) => s + t.horasFDE,
+              0
+            )
+          )
+          : null;
+
+      if (horasFDE !== null && horasFDE > horasProgramadas) {
+        throw Object.assign(
+          new Error(
+            `${fechaDia} · Las horas FDE superan las programadas.`
+          ),
+          { statusCode: 400 }
+        );
+      }
+
+      const horasProduccion =
+        horasFDE === null
+          ? null
+          : round(horasProgramadas - horasFDE);
+
       return {
         diaGrupo: dia?.diaGrupo ?? diaIndex + 1,
         fecha: fechaDia || turnos.find((turno) => turno.fecha)?.fecha || "",
         modalidadTurno,
         turnos,
-        totals: sumarTurnos(turnos),
+        totals: {
+          ...sumarTurnos(turnos),
+          horasFDE,
+          horasProgramadas,
+          horasProduccion,
+          cumplimientoHorasPct:
+            horasProduccion === null
+              ? null
+              : safeRatio(horasProduccion, horasProgramadas),
+        },
       };
     })
-    .filter((dia) => dia.turnos.length > 0);
+    .filter(
+      (dia) =>
+        dia.turnos.length > 0 ||
+        dia.totals.horasProgramadas !== 24
+    );
 
   validarDuplicadosFechaTurno(dias);
 
@@ -552,6 +697,30 @@ const buildDocumento = (payload, req, mesParam = null) => {
 
   const turnosMes = dias.flatMap((dia) => dia.turnos || []);
   const totals = sumarTurnos(turnosMes);
+
+  const reportados = dias.filter(
+    (dia) => dia.totals.horasProduccion !== null
+  );
+
+  if (reportados.length) {
+    for (const key of [
+      "horasFDE",
+      "horasProgramadas",
+      "horasProduccion",
+    ]) {
+      totals[key] = round(
+        reportados.reduce(
+          (suma, dia) => suma + dia.totals[key],
+          0
+        )
+      );
+    }
+
+    totals.cumplimientoHorasPct = safeRatio(
+      totals.horasProduccion,
+      totals.horasProgramadas
+    );
+  }
 
   return {
     registroNombre: String(payload?.registroNombre || info.registroNombre).toUpperCase(),

@@ -6,6 +6,7 @@ import {
   updateAlcohol,
   deleteAlcohol,
 } from "../../../controllers/Modulo_Logistica/Producto/ProductoDespachoControllers.js";
+import { requireAuth } from "../../../middlewares/auth.middleware.js";
 
 const router = Router();
 
@@ -46,6 +47,8 @@ const router = Router();
  *   get:
  *     tags: [Alcoholesdespacho]
  *     summary: Lista el catálogo de productos
+ *     security:
+ *       - cookieAuth: []
  *     description: >
  *       Devuelve todos los productos ordenados del más reciente al más antiguo.
  *       La respuesta es el arreglo directo, sin envoltorio. Si no hay productos,
@@ -58,13 +61,18 @@ const router = Router();
  *             schema:
  *               type: array
  *               items: { $ref: "#/components/schemas/AlcoholDespacho" }
+ *       401:
+ *         description: Sin sesión activa.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: "#/components/schemas/Error" }
  *       500:
  *         description: Error consultando.
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/Error" }
  */
-router.get("/", getAllAlcoholes);
+router.get("/", requireAuth, getAllAlcoholes);
 
 /**
  * @openapi
@@ -72,6 +80,8 @@ router.get("/", getAllAlcoholes);
  *   get:
  *     tags: [Alcoholesdespacho]
  *     summary: Obtiene un producto por id
+ *     security:
+ *       - cookieAuth: []
  *     description: >
  *       Devuelve el documento directo, sin envoltorio. Un id con formato
  *       inválido responde 400, no 404.
@@ -88,6 +98,11 @@ router.get("/", getAllAlcoholes);
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/AlcoholDespacho" }
+ *       401:
+ *         description: Sin sesión activa.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: "#/components/schemas/Error" }
  *       400:
  *         description: El id no tiene formato de ObjectId válido.
  *         content:
@@ -99,7 +114,7 @@ router.get("/", getAllAlcoholes);
  *           application/json:
  *             schema: { $ref: "#/components/schemas/Error" }
  */
-router.get("/:id", getAlcoholById);
+router.get("/:id", requireAuth, getAlcoholById);
 
 /**
  * @openapi
@@ -107,6 +122,8 @@ router.get("/:id", getAlcoholById);
  *   post:
  *     tags: [Alcoholesdespacho]
  *     summary: Crea un producto
+ *     security:
+ *       - cookieAuth: []
  *     description: >
  *       Los tres campos son obligatorios y no pueden ser espacios en blanco; el
  *       servidor recorta los espacios de los extremos antes de guardar. La
@@ -133,6 +150,11 @@ router.get("/:id", getAlcoholById);
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/AlcoholDespacho" }
+ *       401:
+ *         description: Sin sesión activa.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: "#/components/schemas/Error" }
  *       400:
  *         description: Falta alguno de los tres campos, o excede el largo máximo.
  *         content:
@@ -149,7 +171,7 @@ router.get("/:id", getAlcoholById);
  *           application/json:
  *             schema: { $ref: "#/components/schemas/Error" }
  */
-router.post("/", createAlcohol);
+router.post("/", requireAuth, createAlcohol);
 
 /**
  * @openapi
@@ -157,6 +179,8 @@ router.post("/", createAlcohol);
  *   put:
  *     tags: [Alcoholesdespacho]
  *     summary: Actualiza un producto
+ *     security:
+ *       - cookieAuth: []
  *     description: >
  *       Actualización parcial pese a ser PUT: solo se modifican los campos
  *       presentes en el cuerpo, los omitidos se conservan. Enviar una cadena
@@ -185,6 +209,11 @@ router.post("/", createAlcohol);
  *         content:
  *           application/json:
  *             schema: { $ref: "#/components/schemas/AlcoholDespacho" }
+ *       401:
+ *         description: Sin sesión activa.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: "#/components/schemas/Error" }
  *       400:
  *         description: Id inválido, o los datos no pasan la validación del modelo.
  *         content:
@@ -201,7 +230,7 @@ router.post("/", createAlcohol);
  *           application/json:
  *             schema: { $ref: "#/components/schemas/Error" }
  */
-router.put("/:id", updateAlcohol);
+router.put("/:id", requireAuth, updateAlcohol);
 
 /**
  * @openapi
@@ -209,6 +238,8 @@ router.put("/:id", updateAlcohol);
  *   delete:
  *     tags: [Alcoholesdespacho]
  *     summary: Elimina un producto
+ *     security:
+ *       - cookieAuth: []
  *     description: >
  *       Borrado permanente, sin papelera ni marca de inactivo. No valida si el
  *       producto está referenciado en despachos ya registrados.
@@ -229,6 +260,11 @@ router.put("/:id", updateAlcohol);
  *               properties:
  *                 message: { type: string, example: Alcohol eliminado }
  *                 id: { type: string, example: "66f1a2b3c4d5e6f7a8b9c0d1" }
+ *       401:
+ *         description: Sin sesión activa.
+ *         content:
+ *           application/json:
+ *             schema: { $ref: "#/components/schemas/Error" }
  *       400:
  *         description: El id no tiene formato de ObjectId válido.
  *         content:
@@ -240,6 +276,6 @@ router.put("/:id", updateAlcohol);
  *           application/json:
  *             schema: { $ref: "#/components/schemas/Error" }
  */
-router.delete("/:id", deleteAlcohol);
+router.delete("/:id", requireAuth, deleteAlcohol);
 
 export default router;

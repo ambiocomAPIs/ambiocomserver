@@ -22,6 +22,27 @@ function getPreviousDateDDMMYYYY(fecha) {
   return dateToDDMMYYYY(date);
 }
 
+function parseFechaRango(fecha) {
+  if (
+    typeof fecha !== "string" ||
+    !/^\d{2}-\d{2}-\d{4}$/.test(fecha)
+  ) {
+    return null;
+  }
+
+  const date = ddmmyyyyToDate(fecha);
+
+  if (
+    !date ||
+    Number.isNaN(date.getTime()) ||
+    dateToDDMMYYYY(date) !== fecha
+  ) {
+    return null;
+  }
+
+  return date;
+}
+
 export async function getLatestAguaAnalisis(req, res) {
   try {
     const latest = await AguaAnalisis.findOne().sort({
@@ -162,6 +183,60 @@ export async function updateAguaAnalisis(req, res) {
     return res.status(500).json({
       ok: false,
       message: "Error actualizando registro",
+      error: error.message,
+    });
+  }
+}
+
+export async function getAguaAnalisisByRange(req, res) {
+  try {
+    const { fechaInicio, fechaFin } = req.query;
+
+    const inicio = parseFechaRango(fechaInicio);
+    const fin = parseFechaRango(fechaFin);
+
+    if (!inicio || !fin) {
+      return res.status(400).json({
+        ok: false,
+        message:
+          "Las fechas son requeridas en formato DD-MM-YYYY",
+      });
+    }
+
+    if (inicio > fin) {
+      return res.status(400).json({
+        ok: false,
+        message:
+          "La fecha inicial no puede ser mayor a la fecha final",
+      });
+    }
+
+    // Incluir completamente el último día del rango
+    const finExclusivo = new Date(fin);
+    finExclusivo.setUTCDate(
+      finExclusivo.getUTCDate() + 1
+    );
+
+    const registros = await AguaAnalisis.find({
+      fechaRegistroISO: {
+        $gte: inicio,
+        $lt: finExclusivo,
+      },
+    })
+      .sort({ fechaRegistroISO: 1 })
+      .lean();
+
+    return res.json({
+      ok: true,
+      fechaInicio,
+      fechaFin,
+      totalRegistros: registros.length,
+      data: registros,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      ok: false,
+      message: "Error consultando análisis por rango de fechas",
       error: error.message,
     });
   }

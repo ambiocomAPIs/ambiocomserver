@@ -1,4 +1,5 @@
 import express from "express";
+import { requireAuth } from "../../middlewares/auth.middleware.js";
 
 import {
   crearCotizacionAlcohol,
@@ -12,15 +13,15 @@ import {
 
 const router = express.Router();
 
-router.get("/", listarCotizacionesAlcohol);
-router.get("/resumen", resumenCotizacionesAlcohol);
-router.get("/:id", obtenerCotizacionAlcoholPorId);
+router.get("/", requireAuth, listarCotizacionesAlcohol);
+router.get("/resumen", requireAuth, resumenCotizacionesAlcohol);
+router.get("/:id", requireAuth, obtenerCotizacionAlcoholPorId);
 
-router.post("/", crearCotizacionAlcohol);
+router.post("/", requireAuth, crearCotizacionAlcohol);
 
-router.put("/:id", actualizarCotizacionAlcohol);
-router.patch("/:id/estado", cambiarEstadoCotizacionAlcohol);
+router.put("/:id", requireAuth, actualizarCotizacionAlcohol);
+router.patch("/:id/estado", requireAuth, cambiarEstadoCotizacionAlcohol);
 
-router.delete("/:id", eliminarCotizacionAlcohol);
+router.delete("/:id", requireAuth, eliminarCotizacionAlcohol);
 
 export default router;

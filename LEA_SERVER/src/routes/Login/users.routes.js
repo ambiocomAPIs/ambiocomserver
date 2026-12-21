@@ -4,8 +4,6 @@ import { createUser, updateUser, listUsers, getUser } from "../../controllers/Lo
 
 const router = Router();
 
-// router.use(requireAuth, requireRole("admin"));
-
 /**
  * @openapi
  * /api/users:

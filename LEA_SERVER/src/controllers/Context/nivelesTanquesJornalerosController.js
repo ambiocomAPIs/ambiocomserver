@@ -58,6 +58,96 @@ export const obtenerNiveles = async (req, res) => {
   }
 };
 
+export const obtenerNivelesPorRango = async (req, res) => {
+  try {
+    let { fechaDesde, fechaHasta } = req.query;
+
+    const mesesAnteriores = 2;
+
+    if (fechaDesde === undefined && fechaHasta === undefined) {
+      const partes = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Bogota",
+        year: "numeric",
+        month: "2-digit",
+      }).formatToParts(new Date());
+
+      const anio = Number(
+        partes.find((p) => p.type === "year").value
+      );
+
+      const mes = Number(
+        partes.find((p) => p.type === "month").value
+      );
+
+      fechaDesde = new Date(
+        Date.UTC(anio, mes - 1 - mesesAnteriores, 1)
+      )
+        .toISOString()
+        .split("T")[0];
+
+      fechaHasta = new Date(
+        Date.UTC(anio, mes, 0)
+      )
+        .toISOString()
+        .split("T")[0];
+    }
+
+    const fechaValida = (fecha) => {
+      if (
+        typeof fecha !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
+      ) {
+        return false;
+      }
+
+      const date = new Date(`${fecha}T00:00:00.000Z`);
+
+      return (
+        !Number.isNaN(date.getTime()) &&
+        date.toISOString().split("T")[0] === fecha
+      );
+    };
+
+    if (!fechaValida(fechaDesde) || !fechaValida(fechaHasta)) {
+      return res.status(400).json({
+        message: "Las fechas deben estar en formato YYYY-MM-DD.",
+      });
+    }
+
+    if (fechaDesde > fechaHasta) {
+      return res.status(400).json({
+        message: "La fecha inicial no puede ser mayor a la fecha final.",
+      });
+    }
+
+    const niveles = await NivelDiarioJornalerosLogistica.find({
+      FechaRegistro: {
+        $gte: fechaDesde,
+        $lte: fechaHasta,
+      },
+    })
+      .sort({
+        FechaRegistro: -1,
+        NombreTanque: 1,
+      })
+      .lean();
+
+    return res.status(200).json({
+      fechaDesde,
+      fechaHasta,
+      total: niveles.length,
+      data: niveles,
+    });
+  } catch (error) {
+    console.error("Error al consultar niveles por rango:", error);
+
+    return res.status(500).json({
+      message: "Error al consultar niveles por rango de fechas.",
+      error: error.message,
+    });
+  }
+};
+
 // POST - Crear niveles diarios
 export const crearNivel = async (req, res) => {
   const datos = req.body;

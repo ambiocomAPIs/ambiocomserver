@@ -6,13 +6,14 @@ import {
   actualizarConductor,
   eliminarConductor,
 } from "../../../controllers/Modulo_Logistica/Conductores/conductorController.js";
+import { requireAuth } from "../../../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
-router.post("/", crearConductor);
-router.get("/", obtenerConductores);
-router.get("/:id", obtenerConductor);
-router.put("/:id", actualizarConductor);
-router.delete("/:id", eliminarConductor);
+router.post("/", requireAuth, crearConductor);
+router.get("/", requireAuth, obtenerConductores);
+router.get("/:id", requireAuth, obtenerConductor);
+router.put("/:id", requireAuth, actualizarConductor);
+router.delete("/:id", requireAuth, eliminarConductor);
 
 export default router;

@@ -6,9 +6,11 @@ import {
   obtenerPesajesCombassPorRango,
 } from "../../controllers/COCLI_COMBAS/pesajesCombass.controller.js";
 
+import { requireAuth } from "../../middlewares/auth.middleware.js";
+
 const router = Router();
 
-router.get("/", obtenerPesajesCombass);
-router.get("/rango", obtenerPesajesCombassPorRango);
+router.get("/", requireAuth, obtenerPesajesCombass);
+router.get("/rango", requireAuth, obtenerPesajesCombassPorRango);
 
 export default router;

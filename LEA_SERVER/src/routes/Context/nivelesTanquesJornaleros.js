@@ -10,6 +10,7 @@ import {
   obtenerNivelesPorFecha,
   obtenerNivelesExcel,
   obtenerResumenNivelesTanquesBitacora,
+  obtenerNivelesPorRango,
 } from "../../controllers/Context/nivelesTanquesJornalerosController.js";
 
 import {
@@ -24,6 +25,21 @@ router.get(
   "/excel",
   requireExcelApiKey,
   obtenerNivelesExcel
+);
+
+router.get(
+  "/rango",
+  requireAuth,
+  requireRole(
+    "developer",
+    "supervisor",
+    "gerente",
+    "comercial",
+    "analistadecostoseinventarios",
+    "gerencialogistica",
+    "liderlogistica"
+  ),
+  obtenerNivelesPorRango
 );
 
 /*

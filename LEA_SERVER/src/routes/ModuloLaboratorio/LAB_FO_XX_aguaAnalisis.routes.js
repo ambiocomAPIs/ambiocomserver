@@ -4,6 +4,7 @@ import {
   getAguaAnalisisByDate,
   getLatestAguaAnalisis,
   updateAguaAnalisis,
+  getAguaAnalisisByRange,
 } from "../../controllers/ModuloLaboratorio/LAB_FO_XX_aguaAnalisis.controller.js";
 
 const router = Router();
@@ -185,6 +186,86 @@ router.get("/latest", getLatestAguaAnalisis);
  *             schema: { $ref: "#/components/schemas/Error" }
  */
 router.get("/by-date", getAguaAnalisisByDate);
+
+/**
+ * @openapi
+ * /api/agua-analisis/rango:
+ *   get:
+ *     tags: [Agua Analisis]
+ *     summary: Consulta histórica de análisis de agua por rango de fechas
+ *     description: >
+ *       Obtiene todos los registros de análisis de agua comprendidos
+ *       entre una fecha inicial y una fecha final, ambas inclusive.
+ *
+ *       Los registros se ordenan cronológicamente de forma ascendente
+ *       mediante el campo `fechaRegistroISO`.
+ *
+ *       Permite consolidar los resultados históricos de laboratorio,
+ *       realizar comparaciones entre muestras y generar reportes
+ *       de cumplimiento en formato Excel.
+ *
+ *       Si no existen registros dentro del rango consultado,
+ *       responde 200 con un arreglo vacío.
+ *     parameters:
+ *       - name: fechaInicio
+ *         in: query
+ *         required: true
+ *         description: Fecha inicial del periodo en formato DD-MM-YYYY.
+ *         schema:
+ *           type: string
+ *           pattern: '^\d{2}-\d{2}-\d{4}$'
+ *         example: "01-12-2026"
+ *       - name: fechaFin
+ *         in: query
+ *         required: true
+ *         description: Fecha final del periodo en formato DD-MM-YYYY.
+ *         schema:
+ *           type: string
+ *           pattern: '^\d{2}-\d{2}-\d{4}$'
+ *         example: "21-12-2026"
+ *     responses:
+ *       200:
+ *         description: Registros consultados correctamente.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 ok:
+ *                   type: boolean
+ *                   example: true
+ *                 fechaInicio:
+ *                   type: string
+ *                   example: "01-12-2026"
+ *                 fechaFin:
+ *                   type: string
+ *                   example: "21-12-2026"
+ *                 totalRegistros:
+ *                   type: integer
+ *                   minimum: 0
+ *                   description: Cantidad de registros diarios encontrados.
+ *                   example: 21
+ *                 data:
+ *                   type: array
+ *                   description: Registros de análisis ordenados por fecha.
+ *                   items:
+ *                     $ref: "#/components/schemas/AguaAnalisisRegistro"
+ *       400:
+ *         description: >
+ *           Fechas faltantes, formato incorrecto, fechas inválidas
+ *           o fecha inicial mayor que la fecha final.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ *       500:
+ *         description: Error interno consultando los registros.
+ *         content:
+ *           application/json:
+ *             schema:
+ *               $ref: "#/components/schemas/Error"
+ */
+router.get("/rango", getAguaAnalisisByRange);
 
 /**
  * @openapi
