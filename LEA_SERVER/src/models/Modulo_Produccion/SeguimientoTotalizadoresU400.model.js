@@ -62,6 +62,11 @@ const TurnoSchema = new Schema(
 
     horasFDE: { type: Number, default: null },
 
+    horasProgramadasTurno: { type: Number, default: null },
+    horasProgramadas: { type: Number, default: null },
+    horasProduccion: { type: Number, default: null },
+    cumplimientoHorasPct: { type: Number, default: null },
+
     tk402AInicio: { type: Schema.Types.Mixed, default: "" },
     tk402AFinal: { type: Schema.Types.Mixed, default: "" },
     tk402BInicio: { type: Schema.Types.Mixed, default: "" },

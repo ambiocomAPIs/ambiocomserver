@@ -7,11 +7,13 @@ import {
   eliminarProveedorLogistica,
 } from "../../../controllers/Modulo_Logistica/Proveedores/proveedoresLogisticaController.js";
 
+import { requireAuth } from "../../../middlewares/auth.middleware.js";
+
 const router = express.Router();
 
-router.get("/", obtenerProveedoresLogistica);
-router.post("/", crearProveedorLogistica);
-router.put("/:id", actualizarProveedorLogistica);
-router.delete("/:id", eliminarProveedorLogistica);
+router.get("/", requireAuth, obtenerProveedoresLogistica);
+router.post("/", requireAuth, crearProveedorLogistica);
+router.put("/:id", requireAuth, actualizarProveedorLogistica);
+router.delete("/:id", requireAuth, eliminarProveedorLogistica);
 
 export default router;

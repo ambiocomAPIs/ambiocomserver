@@ -258,6 +258,7 @@ const tieneDatoOperativo = (row = {}) => {
     "fdeInicio",
     "fdeFinal",
     "horasFDE",
+    "horasProgramadasTurno",
     "tk402AInicio",
     "tk402AFinal",
     "tk402BInicio",
@@ -280,21 +281,57 @@ const tieneDatoOperativo = (row = {}) => {
   });
 };
 
-const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno, posicionTurnoDia }) => {
-
-  const fecha = String(row?.fecha || fechaDefault || "").trim();
-  const horasFDE = leerHoras(row?.horasFDE);
-
+const calcularHorasTurno = (row, modalidadTurno, fecha) => {
   const limite = modalidadTurno === "12H" ? 12 : 8;
 
-  if (horasFDE !== null && horasFDE > limite) {
+  const horasProgramadasTurno = leerHoras(
+    row?.horasProgramadasTurno
+  );
+
+  const horasProgramadas =
+    horasProgramadasTurno ?? limite;
+
+  const horasFDE = leerHoras(row?.horasFDE);
+
+  if (
+    horasProgramadas > limite ||
+    (horasFDE !== null && horasFDE > horasProgramadas)
+  ) {
     throw Object.assign(
       new Error(
-        `${fechaDefault} · El FDE del turno supera ${limite} horas.`
+        `${fecha} · Revisar horas programadas y horas FDE del turno.`
       ),
       { statusCode: 400 }
     );
   }
+
+  const reportado =
+    horasFDE !== null || horasProgramadas === 0;
+
+  const horasProduccion = reportado
+    ? round(horasProgramadas - (horasFDE ?? 0))
+    : null;
+
+  return {
+    horasProgramadasTurno,
+    horasProgramadas,
+    horasFDE,
+    horasProduccion,
+    cumplimientoHorasPct: reportado
+      ? safeRatio(horasProduccion, horasProgramadas)
+      : null,
+  };
+};
+
+const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno, posicionTurnoDia }) => {
+
+  const fecha = String(row?.fecha || fechaDefault || "").trim();
+
+  const horas = calcularHorasTurno(
+    row,
+    modalidadTurno,
+    fecha
+  );
 
   const turno = normalizeTurno(row?.turno);
   const turnoNumero = getTurnoNumero(turno);
@@ -405,7 +442,7 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
     fdeInicio: row?.fdeInicio ?? "",
     fdeFinal: row?.fdeFinal ?? "",
 
-    horasFDE,
+    ...horas,
 
     tk402AInicio: row?.tk402AInicio ?? "",
     tk402AFinal: row?.tk402AFinal ?? "",
@@ -590,19 +627,29 @@ const normalizarDias = ({ payload, factor402, factor801 }) => {
           ? "12H"
           : "8H";
 
-      const turnos = turnosRaw
-        .map((turno, index) => ({
-          ...turno,
-          fecha: turno?.fecha || fechaDia,
-          posicionTurnoDia: turno?.posicionTurnoDia ?? index + 1,
-        }))
-        .filter((turno, index) => {
-          if (modalidadTurno === "12H" && (turno.posicionTurnoDia === 3 || index === 2)) {
-            return false;
-          }
+      const cantidadTurnos =
+        modalidadTurno === "12H" ? 2 : 3;
 
-          return tieneDatoOperativo(turno);
-        })
+      // Construir todas las posiciones correspondientes al día,
+      // incluso si todavía no tienen datos operativos.
+      const turnosEstructurales = Array.from(
+        { length: cantidadTurnos },
+        (_, index) => {
+          const turno = turnosRaw.find(
+            (t, i) =>
+              Number(t?.posicionTurnoDia ?? i + 1) === index + 1
+          ) || {};
+
+          return {
+            ...turno,
+            fecha: turno.fecha || fechaDia,
+            posicionTurnoDia: index + 1,
+          };
+        }
+      );
+
+      const turnos = turnosEstructurales
+        .filter(tieneDatoOperativo)
         .map((turno) =>
           calcularTurno({
             row: turno,
@@ -614,38 +661,43 @@ const normalizarDias = ({ payload, factor402, factor801 }) => {
           })
         );
 
-      const horasProgramadas = leerHoras(
-        turnosRaw[0]?.horasProgramadas ??
-        dia?.totals?.horasProgramadas
-      ) ?? 24;
+      const horasTurnos = turnosEstructurales.map((turno) =>
+        calcularHorasTurno(turno, modalidadTurno, fechaDia)
+      );
 
-      const reportes = turnos.filter(
-        (t) => t.horasFDE !== null
+      const horasProgramadas = round(
+        horasTurnos.reduce(
+          (suma, turno) => suma + turno.horasProgramadas,
+          0
+        )
+      );
+
+      const reportes = horasTurnos.filter(
+        (turno) => turno.horasFDE !== null
+      );
+
+      const diaReportado = horasTurnos.every(
+        (turno) => turno.horasProduccion !== null
       );
 
       const horasFDE =
-        reportes.length || horasProgramadas === 0
+        reportes.length || diaReportado
           ? round(
             reportes.reduce(
-              (s, t) => s + t.horasFDE,
+              (suma, turno) => suma + turno.horasFDE,
               0
             )
           )
           : null;
 
-      if (horasFDE !== null && horasFDE > horasProgramadas) {
-        throw Object.assign(
-          new Error(
-            `${fechaDia} · Las horas FDE superan las programadas.`
-          ),
-          { statusCode: 400 }
-        );
-      }
-
-      const horasProduccion =
-        horasFDE === null
-          ? null
-          : round(horasProgramadas - horasFDE);
+      const horasProduccion = diaReportado
+        ? round(
+          horasTurnos.reduce(
+            (suma, turno) => suma + turno.horasProduccion,
+            0
+          )
+        )
+        : null;
 
       return {
         diaGrupo: dia?.diaGrupo ?? diaIndex + 1,
