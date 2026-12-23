@@ -2840,3 +2840,17 @@
 [22/12/2026 14:06:55] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=developer | email=desarrolladores.ambiocom@ambiocom.com
 [22/12/2026 14:07:04] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=developer | email=desarrolladores.ambiocom@ambiocom.com
 [22/12/2026 14:07:07] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=developer | email=desarrolladores.ambiocom@ambiocom.com
+[22/12/2026 15:02:55] POST /api/auth/logout | status=200 | rol=developer | email=desarrolladores.ambiocom@ambiocom.com
+[22/12/2026 15:04:14] POST /api/auth/login | status=200 | rol=anonimo | email=anonimo
+[22/12/2026 15:04:37] PUT /api/tanques/688eb36e2d9238ffb9acc669 | status=200 | rol=supervisor | email=supervisoresdeplanta.ambiocom@ambiocom.com
+[22/12/2026 15:04:42] PUT /api/tanques/688eb36e2d9238ffb9acc669 | status=200 | rol=supervisor | email=supervisoresdeplanta.ambiocom@ambiocom.com
+[23/12/2026 7:37:53] POST /api/auth/login | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 7:59:10] POST /api/ricekanban | status=201 | rol=developer | email=desarrolladores.ambiocom@ambiocom.com
+[23/12/2026 9:00:56] POST /api/auth/logout | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 9:56:28] POST /api/auth/login | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 10:57:54] POST /api/auth/logout | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 11:00:34] POST /api/auth/login | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 12:25:48] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 12:25:52] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 12:25:56] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=anonimo | email=anonimo
+[23/12/2026 13:13:23] PUT /api/seguimiento-totalizadores/autosave-ventana | status=200 | rol=anonimo | email=anonimo

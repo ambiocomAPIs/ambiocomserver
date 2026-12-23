@@ -84,6 +84,23 @@ const safeRatio = (numerator, denominator) => {
   return round(num / den, 8);
 };
 
+const leerProduccionIndustrial = (valor) => {
+  const texto = String(valor ?? "").trim();
+
+  if (!texto) return null;
+
+  const numero = Number(texto.replace(",", "."));
+
+  if (!Number.isFinite(numero) || numero < 0) {
+    throw Object.assign(
+      new Error("La producción industrial debe ser un número mayor o igual a cero."),
+      { statusCode: 400 }
+    );
+  }
+
+  return numero;
+};
+
 const leerHoras = (valor) => {
   const texto = String(valor ?? "").trim();
   if (!texto) return null;
@@ -195,6 +212,9 @@ const getUserFromReq = (req) =>
 const emptyTotals = () => ({
   renConsumo: null,
   prodTotal: null,
+
+  produccionIndustrial: null,
+
   fdeTotal: null,
 
   horasFDE: null,
@@ -255,6 +275,7 @@ const tieneDatoOperativo = (row = {}) => {
     "renFinal",
     "prodInicio",
     "prodFinal",
+    "produccionIndustrial",
     "fdeInicio",
     "fdeFinal",
     "horasFDE",
@@ -336,23 +357,23 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
   const turno = normalizeTurno(row?.turno);
   const turnoNumero = getTurnoNumero(turno);
 
-  const renConsumo = diff(row, "renInicio", "renFinal");
-  // const prodTotal = diff(row, "prodInicio", "prodFinal");
-  const produccionBruta = diff(
+  const renBruto = diff(row, "renInicio", "renFinal");
+
+  const fdeTotal = diff(row, "fdeInicio", "fdeFinal");
+
+  const renConsumo =
+    renBruto === null
+      ? null
+      : round(
+        renBruto - (fdeTotal ?? 0),
+        6
+      );
+
+  const prodTotal = diff(
     row,
     "prodInicio",
     "prodFinal"
   );
-
-  const fdeTotal = diff(row, "fdeInicio", "fdeFinal");
-  const prodTotal =
-    produccionBruta === null
-      ? null
-      : round(
-        Number(produccionBruta) -
-        Number(fdeTotal ?? 0),
-        6
-      );
 
   const tk402ADiff = diff(row, "tk402AInicio", "tk402AFinal");
   const tk402BDiff = diff(row, "tk402BInicio", "tk402BFinal");
@@ -439,6 +460,8 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
     prodInicio: row?.prodInicio ?? "",
     prodFinal: row?.prodFinal ?? "",
 
+    produccionIndustrial: leerProduccionIndustrial(row?.produccionIndustrial),
+
     fdeInicio: row?.fdeInicio ?? "",
     fdeFinal: row?.fdeFinal ?? "",
 
@@ -494,6 +517,7 @@ const sumarTurnos = (turnos = []) => {
   for (const key of [
     "renConsumo",
     "prodTotal",
+    "produccionIndustrial",
     "fdeTotal",
     "tk402Total",
     "renNivelTotal",
@@ -1346,7 +1370,11 @@ export const obtenerResumenDiarioTotalizadoresParaBitacora = async (
       );
 
     const totals = tieneTotalesGuardados
-      ? diaGuardado.totals
+      ? {
+        ...diaGuardado.totals,
+        produccionIndustrial:
+          diaGuardado.totals.produccionIndustrial ?? null,
+      }
       : sumarTurnos(turnos);
 
     return res.json({

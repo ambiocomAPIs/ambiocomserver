@@ -7,6 +7,8 @@ const TotalesSchema = new Schema(
     renConsumo: { type: Number, default: null },
     prodTotal: { type: Number, default: null },
 
+    produccionIndustrial: { type: Number, default: null, min: 0, },
+
     fdeTotal: { type: Number, default: null },
     horasFDE: { type: Number, default: null },
 
@@ -56,6 +58,8 @@ const TurnoSchema = new Schema(
 
     prodInicio: { type: Schema.Types.Mixed, default: "" },
     prodFinal: { type: Schema.Types.Mixed, default: "" },
+
+    produccionIndustrial: { type: Number, default: null, min: 0,},
 
     fdeInicio: { type: Schema.Types.Mixed, default: "" },
     fdeFinal: { type: Schema.Types.Mixed, default: "" },
