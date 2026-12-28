@@ -7,6 +7,12 @@ const TotalesSchema = new Schema(
     renConsumo: { type: Number, default: null },
     prodTotal: { type: Number, default: null },
 
+    renMasicoConsumo: { type: Number, default: null },
+    prodMasicoTotal: { type: Number, default: null },
+
+    renVolumenCorregido: { type: Number, default: null },
+    prodVolumenCorregido: { type: Number, default: null },
+
     produccionIndustrial: { type: Number, default: null, min: 0, },
 
     fdeTotal: { type: Number, default: null },
@@ -56,10 +62,20 @@ const TurnoSchema = new Schema(
     renInicio: { type: Schema.Types.Mixed, default: "" },
     renFinal: { type: Schema.Types.Mixed, default: "" },
 
+    renMasicoInicio: { type: Schema.Types.Mixed, default: "" },
+    renMasicoFinal: { type: Schema.Types.Mixed, default: "" },
+
+    renTemperatura: { type: Number, default: null },
+
     prodInicio: { type: Schema.Types.Mixed, default: "" },
     prodFinal: { type: Schema.Types.Mixed, default: "" },
 
-    produccionIndustrial: { type: Number, default: null, min: 0,},
+    prodMasicoInicio: { type: Schema.Types.Mixed, default: "" },
+    prodMasicoFinal: { type: Schema.Types.Mixed, default: "" },
+
+    prodTemperatura: { type: Number, default: null },
+
+    produccionIndustrial: { type: Number, default: null, min: 0, },
 
     fdeInicio: { type: Schema.Types.Mixed, default: "" },
     fdeFinal: { type: Schema.Types.Mixed, default: "" },
@@ -92,6 +108,12 @@ const TurnoSchema = new Schema(
     // Cálculos guardados para análisis
     renConsumo: { type: Number, default: null },
     prodTotal: { type: Number, default: null },
+    renMasicoConsumo: { type: Number, default: null },
+    prodMasicoTotal: { type: Number, default: null },
+
+    renVolumenCorregido: { type: Number, default: null },
+    prodVolumenCorregido: { type: Number, default: null },
+
     fdeTotal: { type: Number, default: null },
     tk402Total: { type: Number, default: null },
     renNivelTotal: { type: Number, default: null },

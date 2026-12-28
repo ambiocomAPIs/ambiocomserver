@@ -127,6 +127,56 @@ const diff = (row, inicioKey, finalKey) => {
   // return round((final ?? 0) - (inicio ?? 0), 6);
 };
 
+const diffMasico = (row, inicioKey, finalKey) => {
+  const leer = (value) =>
+    typeof value === "number"
+      ? (Number.isFinite(value) ? value : null)
+      : n(value);
+
+  const inicio = leer(row?.[inicioKey]);
+  const final = leer(row?.[finalKey]);
+
+  if (inicio === null || final === null) return null;
+
+  return round(final - inicio, 6);
+};
+
+const leerTemperatura = (value) => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value !== "string") return null;
+
+  const texto = value.trim();
+
+  if (!/^[+-]?(?:\d+(?:[.,]\d+)?|[.,]\d+)$/.test(texto)) {
+    return null;
+  }
+
+  const temperatura = Number(texto.replace(",", "."));
+
+  return Number.isFinite(temperatura)
+    ? temperatura
+    : null;
+};
+
+const corregirVolumen = (volumen, temperatura) => {
+  if (
+    !Number.isFinite(volumen) ||
+    !Number.isFinite(temperatura)
+  ) {
+    return null;
+  }
+
+  const factorCorreccion =
+    1 - ((temperatura - 20) * 0.00108);
+
+  if (factorCorreccion <= 0) return null;
+
+  return round(volumen * factorCorreccion, 6);
+};
+
 const validarMes = (mes) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(mes || ""));
 
 const getMesActual = () => {
@@ -213,6 +263,12 @@ const emptyTotals = () => ({
   renConsumo: null,
   prodTotal: null,
 
+  renMasicoConsumo: null,
+  prodMasicoTotal: null,
+
+  renVolumenCorregido: null,
+  prodVolumenCorregido: null,
+
   produccionIndustrial: null,
 
   fdeTotal: null,
@@ -273,8 +329,14 @@ const tieneDatoOperativo = (row = {}) => {
     "turno",
     "renInicio",
     "renFinal",
+    "renMasicoInicio",
+    "renMasicoFinal",
+    "renTemperatura",
     "prodInicio",
     "prodFinal",
+    "prodMasicoInicio",
+    "prodMasicoFinal",
+    "prodTemperatura",
     "produccionIndustrial",
     "fdeInicio",
     "fdeFinal",
@@ -375,6 +437,30 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
     "prodFinal"
   );
 
+  const renMasicoConsumo = diffMasico(
+    row,
+    "renMasicoInicio",
+    "renMasicoFinal"
+  );
+
+  const prodMasicoTotal = diffMasico(
+    row,
+    "prodMasicoInicio",
+    "prodMasicoFinal"
+  );
+
+  const renTemperatura =
+    leerTemperatura(row?.renTemperatura);
+
+  const prodTemperatura =
+    leerTemperatura(row?.prodTemperatura);
+
+  const renVolumenCorregido =
+    corregirVolumen(renConsumo, renTemperatura);
+
+  const prodVolumenCorregido =
+    corregirVolumen(prodTotal, prodTemperatura);
+
   const tk402ADiff = diff(row, "tk402AInicio", "tk402AFinal");
   const tk402BDiff = diff(row, "tk402BInicio", "tk402BFinal");
 
@@ -457,8 +543,18 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
     renInicio: row?.renInicio ?? "",
     renFinal: row?.renFinal ?? "",
 
+    renMasicoInicio: row?.renMasicoInicio ?? "",
+    renMasicoFinal: row?.renMasicoFinal ?? "",
+
+    renTemperatura,
+
     prodInicio: row?.prodInicio ?? "",
     prodFinal: row?.prodFinal ?? "",
+
+    prodMasicoInicio: row?.prodMasicoInicio ?? "",
+    prodMasicoFinal: row?.prodMasicoFinal ?? "",
+
+    prodTemperatura,
 
     produccionIndustrial: leerProduccionIndustrial(row?.produccionIndustrial),
 
@@ -487,6 +583,13 @@ const calcularTurno = ({ row, factor402, factor801, fechaDefault, modalidadTurno
 
     renConsumo,
     prodTotal,
+
+    renMasicoConsumo,
+    prodMasicoTotal,
+
+    renVolumenCorregido,
+    prodVolumenCorregido,
+
     fdeTotal,
     tk402Total,
     renNivelTotal,
@@ -517,6 +620,10 @@ const sumarTurnos = (turnos = []) => {
   for (const key of [
     "renConsumo",
     "prodTotal",
+    "renMasicoConsumo",
+    "prodMasicoTotal",
+    "renVolumenCorregido",
+    "prodVolumenCorregido",
     "produccionIndustrial",
     "fdeTotal",
     "tk402Total",
@@ -541,6 +648,24 @@ const sumarTurnos = (turnos = []) => {
     renConsumo: r,
     renNivelTotal: n,
   } = t;
+
+  if (
+    turnos.some((turno) =>
+      Number.isFinite(turno?.renConsumo) &&
+      !Number.isFinite(turno?.renVolumenCorregido)
+    )
+  ) {
+    t.renVolumenCorregido = null;
+  }
+
+  if (
+    turnos.some((turno) =>
+      Number.isFinite(turno?.prodTotal) &&
+      !Number.isFinite(turno?.prodVolumenCorregido)
+    )
+  ) {
+    t.prodVolumenCorregido = null;
+  }
 
   // Producción frente a TK402
   if (p != null && tk != null) {
@@ -1359,6 +1484,20 @@ export const obtenerResumenDiarioTotalizadoresParaBitacora = async (
       );
     }
 
+    turnos = turnos.map((turno) => ({
+      ...turno,
+
+      renVolumenCorregido: corregirVolumen(
+        turno.renConsumo,
+        leerTemperatura(turno.renTemperatura)
+      ),
+
+      prodVolumenCorregido: corregirVolumen(
+        turno.prodTotal,
+        leerTemperatura(turno.prodTemperatura)
+      ),
+    }));
+
     const tieneTotalesGuardados =
       diaGuardado?.totals &&
       Object.values(diaGuardado.totals).some(
@@ -1369,13 +1508,34 @@ export const obtenerResumenDiarioTotalizadoresParaBitacora = async (
           Number.isFinite(Number(value))
       );
 
+    const totalsCalculados = sumarTurnos(turnos);
+
     const totals = tieneTotalesGuardados
       ? {
         ...diaGuardado.totals,
+
+        renMasicoConsumo:
+          diaGuardado.totals.renMasicoConsumo ?? null,
+
+        prodMasicoTotal:
+          diaGuardado.totals.prodMasicoTotal ?? null,
+
         produccionIndustrial:
           diaGuardado.totals.produccionIndustrial ?? null,
+
+        renVolumenCorregido:
+          totalsCalculados.renConsumo ===
+            diaGuardado.totals.renConsumo
+            ? totalsCalculados.renVolumenCorregido
+            : null,
+
+        prodVolumenCorregido:
+          totalsCalculados.prodTotal ===
+            diaGuardado.totals.prodTotal
+            ? totalsCalculados.prodVolumenCorregido
+            : null,
       }
-      : sumarTurnos(turnos);
+      : totalsCalculados;
 
     return res.json({
       ok: true,
